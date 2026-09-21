@@ -25,12 +25,14 @@
         "api-platform/core": "^4.0",
         "collectioning/collection": "dev-master",
         "cruding/crud": "dev-master",
+        "currencing/currency": "dev-master",
         "doctrine/collections": "^2.5",
         "doctrine/doctrine-bundle": "^3.2",
         "doctrine/orm": "^3.3",
         "easycorp/easyadmin-bundle": "^5.0",
         "interfacing/interface": "dev-master",
         "objecting/object": "dev-master",
+        "pricing/price": "dev-master",
         "tabling/table": "dev-master",
         "viewing/view": "dev-master",
         "psr/simple-cache": "^3.0",
@@ -88,6 +90,7 @@
     },
     "config": {
         "allow-plugins": {
+            "symfony/flex": true,
             "symfony/runtime": true
         },
         "sort-packages": true
@@ -128,6 +131,26 @@
             "url": "../Objecting",
             "options": {
                 "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../Pricing",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "pricing/price": "dev-master"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "../Currencing",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "currencing/currency": "dev-master"
+                }
             }
         },
         {
