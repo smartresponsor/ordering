@@ -16,6 +16,7 @@ foreach ([
     'Doctrine\Bundle\FixturesBundle\DoctrineFixturesBundle',
     'Sentry\Symfony\Bundle\SentryBundle',
     'Symfony\Bundle\TwigBundle\TwigBundle',
+    'App\Objecting\ObjectBundle',
 ] as $optionalBundle) {
     if (class_exists($optionalBundle)) {
         $bundles[$optionalBundle] = ['all' => true];
