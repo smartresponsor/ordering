@@ -10,6 +10,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'order_payment')]
+#[ORM\UniqueConstraint(name: 'uniq_order_payment_external_ref', columns: ['external_ref'])]
+#[ORM\Index(name: 'idx_order_payment_order_id', columns: ['order_id'])]
 class OrderPaymentEntity
 {
     #[ORM\Id]
@@ -30,7 +32,7 @@ class OrderPaymentEntity
     #[ORM\Column(length: 3)]
     private string $currency = 'USD';
 
-    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    #[ORM\Column(length: 64, nullable: true)]
     private ?string $externalRef = null;
 
     #[ORM\Column(type: 'boolean')]

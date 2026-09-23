@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: OrderStatusRepository::class)]
 #[ORM\Table(name: 'order_status')]
+#[ORM\UniqueConstraint(name: 'uniq_order_status_code', columns: ['order_status_code'])]
 class OrderStatusEntity
 {
     use ObjectIdentityEmbeddableTrait;
@@ -23,7 +24,7 @@ class OrderStatusEntity
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'order_status_code', type: 'string', length: 64, unique: true)]
+    #[ORM\Column(name: 'order_status_code', type: 'string', length: 64)]
     private string $code = '';
 
     #[ORM\Column(name: 'order_status_name', type: 'string', length: 255, nullable: true)]

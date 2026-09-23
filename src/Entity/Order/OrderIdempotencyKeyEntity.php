@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'idempotency_key')]
+#[ORM\UniqueConstraint(name: 'uniq_idempotency_key_key_hash', columns: ['key_hash'])]
 class OrderIdempotencyKeyEntity
 {
     #[ORM\Id]
@@ -17,7 +18,7 @@ class OrderIdempotencyKeyEntity
     #[ORM\Column(length: 128, nullable: true)]
     private ?string $scope = null;
 
-    #[ORM\Column(length: 64, unique: true)]
+    #[ORM\Column(length: 64)]
     private string $keyHash;
 
     #[ORM\Column(type: 'datetime_immutable')]

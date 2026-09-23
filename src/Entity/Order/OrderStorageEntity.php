@@ -14,6 +14,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: OrderStorageRepository::class)]
 #[ORM\Table(name: 'order_storage')]
+#[ORM\UniqueConstraint(name: 'uniq_order_storage_order_number', columns: ['order_number'])]
+#[ORM\Index(name: 'idx_order_storage_status_id', columns: ['order_status_id'])]
 class OrderStorageEntity
 {
     use ObjectIdentityEmbeddableTrait;
@@ -25,7 +27,7 @@ class OrderStorageEntity
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'order_number', type: 'string', length: 100, unique: true, nullable: true)]
+    #[ORM\Column(name: 'order_number', type: 'string', length: 100, nullable: true)]
     private ?string $orderNumber = null;
 
     #[ORM\Column(name: 'vendor_id', type: 'string', length: 64, nullable: true)]

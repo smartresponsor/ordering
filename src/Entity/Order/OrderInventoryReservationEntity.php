@@ -9,6 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'inventory_reservation')]
+#[ORM\UniqueConstraint(name: 'uniq_inventory_reservation_reservation_key', columns: ['reservation_key'])]
 final class OrderInventoryReservationEntity
 {
     #[ORM\Id]
@@ -24,7 +25,7 @@ final class OrderInventoryReservationEntity
     #[ORM\Column(length: 64)]
     private string $orderId;
 
-    #[ORM\Column(length: 128, unique: true)]
+    #[ORM\Column(length: 128)]
     private string $reservationKey;
 
     /** @var array<string, int> */

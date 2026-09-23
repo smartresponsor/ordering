@@ -9,6 +9,7 @@ use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'order_payment_transaction')]
+#[ORM\UniqueConstraint(name: 'uniq_order_payment_transaction_slug', columns: ['slug'])]
 class OrderPaymentTransactionEntity
 {
     #[ORM\Id]
@@ -16,7 +17,7 @@ class OrderPaymentTransactionEntity
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
-    #[ORM\Column(type: 'guid', unique: true)]
+    #[ORM\Column(type: 'guid')]
     private string $slug;
 
     #[ORM\Column(length: 64)]
