@@ -8,7 +8,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'outbox_messages')]
+#[ORM\Table(name: 'order_outbox_message')]
+#[ORM\UniqueConstraint(name: 'uniq_order_outbox_message_slug', columns: ['slug'])]
 class OrderOutboxMessageEntity
 {
     #[ORM\Id]
@@ -16,7 +17,7 @@ class OrderOutboxMessageEntity
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
-    #[ORM\Column(type: 'guid', unique: true)]
+    #[ORM\Column(type: 'guid')]
     private string $slug;
 
     #[ORM\Column(length: 64)]

@@ -21,7 +21,9 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: OrderRepository::class)]
-#[ORM\Table(name: 'orders')]
+#[ORM\Table(name: 'order_record')]
+#[ORM\UniqueConstraint(name: 'uniq_order_record_slug', columns: ['slug'])]
+#[ORM\UniqueConstraint(name: 'uniq_order_record_number', columns: ['number'])]
 class OrderEntity implements RecordsEventEntityInterface
 {
     #[ORM\Id]
@@ -29,10 +31,10 @@ class OrderEntity implements RecordsEventEntityInterface
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
-    #[ORM\Column(type: 'guid', unique: true)]
+    #[ORM\Column(type: 'guid')]
     private string $slug;
 
-    #[ORM\Column(type: 'string', length: 64, unique: true)]
+    #[ORM\Column(type: 'string', length: 64)]
     private string $number;
 
     #[ORM\Column(type: 'string', length: 3)]

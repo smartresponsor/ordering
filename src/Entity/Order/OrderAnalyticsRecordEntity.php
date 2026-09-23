@@ -7,7 +7,7 @@ namespace App\Ordering\Entity\Order;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\Table(name: 'analytics_records')]
+#[ORM\Table(name: 'order_analytics_record')]
 class OrderAnalyticsRecordEntity
 {
     #[ORM\Id]
