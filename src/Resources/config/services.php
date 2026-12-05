@@ -104,7 +104,8 @@ return static function (ContainerConfigurator $c): void {
         ->arg(2, new Reference('messenger.default_bus'));
     $s->set(OutboxMessengerDispatcher::class)
         ->arg(0, new Reference('doctrine.orm.entity_manager'))
-        ->arg(1, new Reference('messenger.default_bus'));
+        ->arg(1, new Reference('messenger.default_bus'))
+        ->arg(2, service(\App\Ordering\Repository\Order\OutboxRepository::class));
 
     // HTTP audit helpers
     $s->set(OrderS3ClientFactory::class);
