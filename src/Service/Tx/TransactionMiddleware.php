@@ -25,16 +25,7 @@ final readonly class TransactionMiddleware
      */
     public function run(callable $fn)
     {
-        $this->em->beginTransaction();
-        try {
-            $result = $fn($this->em);
-            $this->em->flush();
-            $this->em->commit();
-
-            return $result;
-        } catch (\Throwable $e) {
-            $this->em->rollback();
-            throw $e;
-        }
+        // Doctrine closes the failed unit of work and rolls back on any exception.
+        return $this->em->wrapInTransaction($fn);
     }
 }
