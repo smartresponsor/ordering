@@ -31,6 +31,7 @@
         "easycorp/easyadmin-bundle": "^5.0",
         "interfacing/interface": "dev-master",
         "objecting/object": "dev-master",
+        "pricing/price": "dev-master",
         "tabling/table": "dev-master",
         "viewing/view": "dev-master",
         "psr/simple-cache": "^3.0",
@@ -128,6 +129,16 @@
             "url": "../Objecting",
             "options": {
                 "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../Pricing",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "pricing/price": "dev-master"
+                }
             }
         },
         {

@@ -8,6 +8,7 @@ use App\Objecting\EntityTrait\Embeddable\ObjectAuditEmbeddableTrait;
 use App\Objecting\EntityTrait\Embeddable\ObjectIdentityEmbeddableTrait;
 use App\Objecting\EntityTrait\Embeddable\ObjectSoftDeleteEmbeddableTrait;
 use App\Ordering\Repository\Order\OrderPriceAuditRepository;
+use App\Pricing\DTO\PriceSelectionSnapshotDTO;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: OrderPriceAuditRepository::class)]
@@ -55,5 +56,47 @@ class OrderPriceAuditEntity
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    /** Records immutable Pricing provenance beside Ordering-owned monetary snapshots. */
+    public function recordPricingSelectionSnapshot(PriceSelectionSnapshotDTO $snapshot): void
+    {
+        $payload = $this->payload ?? [];
+        $payload['pricingSelection'] = [
+            'priceSetId' => $snapshot->priceSetId,
+            'priceSetRevision' => $snapshot->priceSetRevision,
+            'priceableReference' => $snapshot->priceableReference,
+            'priceId' => $snapshot->priceId,
+            'priceRevision' => $snapshot->priceRevision,
+            'priceListId' => $snapshot->priceListId,
+            'priceListRevision' => $snapshot->priceListRevision,
+            'currencyCode' => $snapshot->currencyCode,
+            'quantity' => $snapshot->quantity,
+            'amountMinor' => $snapshot->amountMinor,
+            'referenceAmountMinor' => $snapshot->referenceAmountMinor,
+            'taxIncluded' => $snapshot->taxIncluded,
+            'selectedAt' => $snapshot->selectedAt->format(\DateTimeInterface::ATOM),
+            'context' => $snapshot->context,
+            'explanation' => $snapshot->explanation,
+        ];
+        $this->payload = $payload;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function pricingSelectionSnapshot(): ?array
+    {
+        $snapshot = $this->payload['pricingSelection'] ?? null;
+        if (!is_array($snapshot)) {
+            return null;
+        }
+
+        $normalized = [];
+        foreach ($snapshot as $key => $value) {
+            if (is_string($key)) {
+                $normalized[$key] = $value;
+            }
+        }
+
+        return $normalized;
     }
 }

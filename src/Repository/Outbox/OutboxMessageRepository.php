@@ -21,9 +21,16 @@ final class OutboxMessageRepository extends ServiceEntityRepository
     /** @return iterable<OrderOutboxMessageEntity> */
     public function findUnpublishedBatch(int $limit = 100): iterable
     {
+        if ($limit <= 0) {
+            return [];
+        }
+
         return $this->createQueryBuilder('o')
             ->andWhere('o.dispatched = false')
-            ->orderBy('o.id', 'ASC')
+            ->andWhere('o.availableAt IS NULL OR o.availableAt <= :now')
+            ->setParameter('now', new \DateTimeImmutable())
+            ->orderBy('o.occurredAt', 'ASC')
+            ->addOrderBy('o.id', 'ASC')
             ->setMaxResults($limit)
             ->getQuery()
             ->toIterable();

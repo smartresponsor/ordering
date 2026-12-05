@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace App\Ordering\Service\Security\Order;
 
-use App\Ordering\Entity\Order\OrderOutboxMessageEntity;
+use App\Ordering\RepositoryInterface\Order\OutboxRepositoryInterface;
 use App\Ordering\Message\Outbox\OrderOutboxDispatchedMessage;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -19,17 +19,17 @@ final readonly class OutboxMessengerDispatcher
     public function __construct(
         private EntityManagerInterface $em,
         private MessageBusInterface $bus,
+        private OutboxRepositoryInterface $outbox,
     ) {
     }
 
     public function dispatchPending(int $limit = 100): int
     {
-        $repo = $this->em->getRepository(OrderOutboxMessageEntity::class);
-        $messages = array_filter(
-            $repo->findBy([], ['messageId' => 'ASC'], $limit),
-            static fn (mixed $message): bool => $message instanceof OrderOutboxMessageEntity
-                && $message->isPending(),
-        );
+        if ($limit <= 0) {
+            return 0;
+        }
+
+        $messages = $this->outbox->pullPending($limit);
         $count = 0;
 
         foreach ($messages as $message) {

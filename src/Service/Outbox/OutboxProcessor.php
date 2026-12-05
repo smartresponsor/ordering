@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Ordering\Service\Outbox;
 
 use App\Ordering\Entity\Order\OrderEntity;
-use App\Ordering\Entity\Order\OrderOutboxMessageEntity;
 use App\Ordering\Event\Domain\Order\OrderCancelledEvent;
 use App\Ordering\Event\Domain\Order\OrderCompletedEvent;
 use App\Ordering\Event\Domain\Order\OrderPaidEvent;
@@ -14,6 +13,7 @@ use App\Ordering\Event\Domain\Order\OrderRefundCompletedEvent;
 use App\Ordering\Event\Domain\Order\OrderRefundedEvent;
 use App\Ordering\Event\Domain\Order\OrderShippedEvent;
 use App\Ordering\Repository\Order\OrderRepository;
+use App\Ordering\RepositoryInterface\Order\OutboxRepositoryInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -22,17 +22,17 @@ final readonly class OutboxProcessor
     public function __construct(
         private EntityManagerInterface $em,
         private EventDispatcherInterface $dispatcher,
+        private OutboxRepositoryInterface $outbox,
     ) {
     }
 
     public function process(int $limit = 100): int
     {
-        $repo = $this->em->getRepository(OrderOutboxMessageEntity::class);
-        $messages = array_filter(
-            $repo->findBy([], ['id' => 'ASC'], $limit),
-            static fn (mixed $message): bool => $message instanceof OrderOutboxMessageEntity
-                && $message->isPending(),
-        );
+        if ($limit <= 0) {
+            return 0;
+        }
+        // Select eligible messages before applying the batch limit.
+        $messages = $this->outbox->pullPending($limit);
         $count = 0;
 
         foreach ($messages as $message) {

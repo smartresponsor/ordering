@@ -21,13 +21,18 @@ final class OutboxRepository implements OutboxRepositoryInterface
 
     public function pullPending(int $limit): iterable
     {
+        if ($limit <= 0) {
+            return [];
+        }
+
         return $this->em->getRepository(OrderOutboxMessageEntity::class)
             ->createQueryBuilder('m')
             ->andWhere('m.dispatched = false')
             ->andWhere('m.availableAt IS NULL OR m.availableAt <= :now')
             ->setParameter('now', new \DateTimeImmutable())
             ->orderBy('m.occurredAt', 'ASC')
-            ->setMaxResults(max(0, $limit))
+            ->addOrderBy('m.id', 'ASC')
+            ->setMaxResults($limit)
             ->getQuery()
             ->toIterable();
     }

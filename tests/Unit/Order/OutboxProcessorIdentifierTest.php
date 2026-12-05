@@ -9,7 +9,7 @@ use App\Ordering\Event\Domain\Order\OrderCompletedEvent;
 use App\Ordering\Event\Domain\Order\OrderPlacedEvent;
 use App\Ordering\Service\Outbox\OutboxProcessor;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\EntityRepository;
+use App\Ordering\RepositoryInterface\Order\OutboxRepositoryInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -24,11 +24,10 @@ final class OutboxProcessorIdentifierTest extends TestCase
             ['orderId' => $orderId, 'vendorId' => 'vendor-5'],
         );
 
-        $repository = $this->createMock(EntityRepository::class);
-        $repository->method('findBy')->willReturn([$message]);
+        $repository = $this->createMock(OutboxRepositoryInterface::class);
+        $repository->expects(self::once())->method('pullPending')->with(100)->willReturn([$message]);
 
         $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->method('getRepository')->willReturn($repository);
         $entityManager->expects(self::once())->method('flush');
 
         $dispatcher = $this->createMock(EventDispatcherInterface::class);
@@ -42,7 +41,7 @@ final class OutboxProcessorIdentifierTest extends TestCase
             )
             ->willReturnArgument(0);
 
-        self::assertSame(1, (new OutboxProcessor($entityManager, $dispatcher))->process());
+        self::assertSame(1, (new OutboxProcessor($entityManager, $dispatcher, $repository))->process());
         self::assertTrue($message->isDispatched());
     }
 
@@ -51,17 +50,13 @@ final class OutboxProcessorIdentifierTest extends TestCase
         $orderId = '0198f6e1-7b9e-7db8-8ad8-bf2b7937070f';
         $message = new OrderOutboxMessageEntity($orderId, OrderPlacedEvent::class, ['orderId' => $orderId]);
 
-        $repository = $this->createMock(EntityRepository::class);
+        $repository = $this->createMock(OutboxRepositoryInterface::class);
         $repository->expects(self::once())
-            ->method('findBy')
-            ->with([], ['id' => 'ASC'], 100)
+            ->method('pullPending')
+            ->with(100)
             ->willReturn([$message]);
 
         $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::once())
-            ->method('getRepository')
-            ->with(OrderOutboxMessageEntity::class)
-            ->willReturn($repository);
         $entityManager->expects(self::once())->method('flush');
 
         $dispatcher = $this->createMock(EventDispatcherInterface::class);
@@ -73,7 +68,7 @@ final class OutboxProcessorIdentifierTest extends TestCase
             )
             ->willReturnArgument(0);
 
-        self::assertSame(1, (new OutboxProcessor($entityManager, $dispatcher))->process());
+        self::assertSame(1, (new OutboxProcessor($entityManager, $dispatcher, $repository))->process());
         self::assertTrue($message->isDispatched());
     }
 }
