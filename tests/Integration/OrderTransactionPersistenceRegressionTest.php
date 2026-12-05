@@ -64,4 +64,50 @@ final class OrderTransactionPersistenceRegressionTest extends TestCase {
   self::assertFalse($em->isOpen(),'Failed unit of work must be closed');
   self::assertSame([0,0],[$this->countOrders(),$this->countOutbox()],'Failed transaction objects must not survive in the unit of work');
  }
+
+ public function testRollbackAfterFlushAndRecoveryWithFreshManager():void {
+  $failed=$this->em;
+  $conn=$failed->getConnection();
+  $original=new \RuntimeException('fixture failure after flush');
+  $rolledBackSlug=null;
+  try {
+   (new TransactionMiddleware($failed))->run(function($em) use ($original,&$rolledBackSlug){
+    $order=(new OrderCreationService($em))->create('fixture-rollback-customer','fixture-vendor','USD','12.34');
+    $rolledBackSlug=$order->slug();
+    $order->addItem(new OrderItemEntity('FIXTURE-ROLLBACK',1,'12.34','USD'));
+    (new OutboxWriter($em))->store('fixture.order.placed',['orderId'=>$rolledBackSlug]);
+    $em->flush();
+    self::assertTrue($em->getConnection()->isTransactionActive());
+    self::assertSame([1,1],[$this->countOrders(),$this->countOutbox()]);
+    throw $original;
+   });
+   self::fail('Expected fixture failure');
+  } catch(\RuntimeException $e){self::assertSame($original,$e);}
+  self::assertFalse($failed->isOpen());
+  self::assertFalse($conn->isTransactionActive());
+  self::assertSame([0,0],[$this->countOrders(),$this->countOutbox()]);
+  self::assertSame(0,(int)$conn->fetchOne('SELECT COUNT(*) FROM order_item'));
+  self::assertSame(0,(int)$conn->fetchOne('SELECT COUNT(*) FROM order_status_history'));
+  $this->em=new EntityManager($conn,$failed->getConfiguration());
+  self::assertTrue($this->em->isOpen());
+  $committed=(new TransactionMiddleware($this->em))->run(function($em){
+   $order=(new OrderCreationService($em))->create('fixture-recovery-customer','fixture-vendor','USD','20.00');
+   $order->addItem(new OrderItemEntity('FIXTURE-RECOVERY',1,'20.00','USD'));
+   (new OutboxWriter($em))->store('fixture.order.placed',['orderId'=>$order->slug()]);
+   return $order;
+  });
+  $id=$committed->getId();$slug=$committed->slug();
+  $this->em->clear();
+  self::assertNotSame($rolledBackSlug,$slug);
+  $reloaded=$this->em->find(OrderEntity::class,$id);
+  self::assertSame($slug,$reloaded->slug());
+  self::assertSame('fixture-recovery-customer',$reloaded->getCustomerId());
+  self::assertSame('FIXTURE-RECOVERY',$reloaded->getItems()->first()->getSku());
+  self::assertSame([1,1],[$this->countOrders(),$this->countOutbox()]);
+  $messages=$this->em->getRepository(OrderOutboxMessageEntity::class)->findAll();
+  self::assertCount(1,$messages);
+  self::assertSame(['orderId'=>$slug],$messages[0]->payload());
+  self::assertFalse($messages[0]->isDispatched());
+  self::assertFalse($conn->isTransactionActive());
+ }
 }
