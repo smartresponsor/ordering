@@ -14,7 +14,6 @@ use App\Ordering\Message\Domain\Order\OrderDomainMessage;
 use App\Ordering\RepositoryInterface\Order\OutboxRepositoryInterface;
 use App\Ordering\ServiceInterface\Security\Order\TransactionalEventPublisherInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Uid\Uuid;
 
 final readonly class TransactionalEventPublisher implements TransactionalEventPublisherInterface
 {
@@ -26,12 +25,14 @@ final readonly class TransactionalEventPublisher implements TransactionalEventPu
 
     public function publish(string $topic, array $payload): string
     {
-        $messageId = Uuid::v7()->toRfc4122();
-        // РџРёС€РµРј РІ outbox (С‚СЂР°РЅР·Р°РєС†РёСЏ СЃ UoW)
-        $this->outbox->add(new OrderOutboxMessageEntity($messageId, $topic, $payload));
+        $aggregateId = $payload['orderId'] ?? $payload['aggregateId'] ?? $payload['id'] ?? null;
+        $message = (is_string($aggregateId) && '' !== trim($aggregateId)) || is_int($aggregateId)
+            ? new OrderOutboxMessageEntity($aggregateId, $topic, $payload)
+            : new OrderOutboxMessageEntity($topic, $payload);
 
-        // РђСЃРёРЅС…СЂРѕРЅРЅР°СЏ РїСѓР±Р»РёРєР°С†РёСЏ РїСЂРѕРёР·РѕР№РґС‘С‚ С‡РµСЂРµР· OutboxRelay (РЅРёР¶Рµ)
-        return $messageId;
+        $this->outbox->add($message);
+
+        return $message->messageId();
     }
 
     public function relay(OrderOutboxMessageEntity $m): void

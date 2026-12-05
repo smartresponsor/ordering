@@ -6,6 +6,7 @@ namespace Tests\Integration;
 
 use App\Ordering\Entity\Order\OrderOutboxMessageEntity;
 use App\Ordering\Service\Outbox\OutboxProcessor;
+use App\Ordering\Repository\Order\OutboxRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\TestCase;
@@ -54,7 +55,7 @@ final class OutboxProcessorTest extends TestCase
                 return $event;
             });
 
-        $proc = new OutboxProcessor($em, $dispatcher);
+        $proc = new OutboxProcessor($em, $dispatcher, new OutboxRepository($em));
 
         $processed = $proc->process(50);
         $this->assertSame(3, $processed, 'All pending messages should be processed');
