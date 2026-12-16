@@ -2,11 +2,6 @@ imports:
     - { resource: 'component/services.yaml' }
     - { resource: '../src/Resources/config/services.php' }
     - { resource: 'services.security.yaml' }
-    - { resource: '../../Cruding/config/services.yaml' }
-    - { resource: '../../Viewing/Resources/config/services.php' }
-    - { resource: '../../Interfacing/config/services/interfacing.yaml' }
-    - { resource: '../../Localizing/config/services.yaml' }
-    - { resource: '../../Vendoring/config/component/services.yaml' }
 
 parameters:
     # Cruding owns its runtime policy, capabilities and resource aliases.
