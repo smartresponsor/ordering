@@ -7,7 +7,7 @@ namespace App\Ordering\Event\Domain\Order;
 final readonly class OrderStatusChanged
 {
     public function __construct(
-        public string $orderId,
+        public ?int $orderId,
         public string $fromStatus,
         public string $toStatus,
     ) {
