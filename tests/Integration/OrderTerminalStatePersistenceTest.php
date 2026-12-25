@@ -125,6 +125,105 @@ final class OrderTerminalStatePersistenceTest extends TestCase
         self::assertSame('cancelled', $this->em->find(OrderEntity::class, $cancelledId)?->getStatus());
     }
 
+    public function testPaddedTerminalAliasesStayCanonicalAndClosed(): void
+    {
+        $cancelled = OrderEntity::create('USD', '10.00');
+        $cancelled->cancel();
+        $this->em->persist($cancelled);
+        $this->em->flush();
+        $cancelledId = $cancelled->getId();
+        $this->em->clear();
+
+        $reloaded = $this->em->find(OrderEntity::class, $cancelledId);
+        self::assertInstanceOf(OrderEntity::class, $reloaded);
+        $historyAfterCancel = $this->historyCount();
+
+        $reloaded->setMarking(' CANCELLED ');
+        self::assertSame('cancelled', $reloaded->getStatus());
+        try {
+            $reloaded->setMarking('paid');
+            self::fail('a padded cancelled alias must not reopen through setMarking');
+        } catch (\DomainException $exception) {
+            self::assertSame('Invalid lifecycle transition from "cancelled" to "paid".', $exception->getMessage());
+        }
+        self::assertSame('cancelled', $reloaded->getStatus());
+
+        $reloaded->setStatus(' CANCELLED ');
+        $reloaded->setMarking('cancelled');
+        self::assertSame('cancelled', $reloaded->getStatus());
+        self::assertSame($historyAfterCancel, $this->historyCount());
+        try {
+            $reloaded->setStatus(' PAID ');
+            self::fail('a padded paid alias must not reopen a cancelled order');
+        } catch (\DomainException $exception) {
+            self::assertSame('Invalid lifecycle transition from "cancelled" to "paid".', $exception->getMessage());
+        }
+
+        $this->em->flush();
+        $this->em->clear();
+        $closed = $this->em->find(OrderEntity::class, $cancelledId);
+        self::assertInstanceOf(OrderEntity::class, $closed);
+        self::assertSame('cancelled', $closed->getStatus());
+        self::assertSame($historyAfterCancel, $this->historyCount());
+
+        $entered = OrderEntity::create('USD', '11.00');
+        $entered->setStatus(' CANCELLED ');
+        $entered->setMarking(' CANCELLED ');
+        $this->em->persist($entered);
+        $this->em->flush();
+        $enteredId = $entered->getId();
+        $this->em->clear();
+        $loadedEntered = $this->em->find(OrderEntity::class, $enteredId);
+        self::assertInstanceOf(OrderEntity::class, $loadedEntered);
+        self::assertSame('cancelled', $loadedEntered->getStatus());
+        try {
+            $loadedEntered->setMarking('paid');
+            self::fail('a noncanonical terminal write must not reopen');
+        } catch (\DomainException $exception) {
+            self::assertSame('Invalid lifecycle transition from "cancelled" to "paid".', $exception->getMessage());
+        }
+
+        $refunded = OrderEntity::create('USD', '12.00');
+        foreach (['placed', 'paid', 'shipped', 'returned', 'refunded'] as $status) {
+            $refunded->setStatus($status);
+        }
+        $this->em->persist($refunded);
+        $this->em->flush();
+        $refundedId = $refunded->getId();
+        $historyAfterRefund = $this->historyCount();
+        $this->em->clear();
+
+        $loadedRefund = $this->em->find(OrderEntity::class, $refundedId);
+        self::assertInstanceOf(OrderEntity::class, $loadedRefund);
+        $loadedRefund->setMarking(' REFUNDED ');
+        self::assertSame('refunded', $loadedRefund->getStatus());
+        try {
+            $loadedRefund->setMarking('completed');
+            self::fail('a padded refunded alias must not reopen through setMarking');
+        } catch (\DomainException $exception) {
+            self::assertSame('Invalid lifecycle transition from "refunded" to "completed".', $exception->getMessage());
+        }
+        self::assertSame('refunded', $loadedRefund->getStatus());
+
+        $loadedRefund->setStatus("\tRefunded\n");
+        $loadedRefund->setMarking('refunded');
+        self::assertSame('refunded', $loadedRefund->getStatus());
+        self::assertSame($historyAfterRefund, $this->historyCount());
+        try {
+            $loadedRefund->setStatus(' COMPLETED ');
+            self::fail('a padded completed alias must not reopen a refunded order');
+        } catch (\DomainException $exception) {
+            self::assertSame('Invalid lifecycle transition from "refunded" to "completed".', $exception->getMessage());
+        }
+
+        $this->em->flush();
+        $this->em->clear();
+        $closedRefund = $this->em->find(OrderEntity::class, $refundedId);
+        self::assertInstanceOf(OrderEntity::class, $closedRefund);
+        self::assertSame('refunded', $closedRefund->getStatus());
+        self::assertSame($historyAfterRefund, $this->historyCount());
+    }
+
     private function historyCount(): int
     {
         return (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM order_status_history');

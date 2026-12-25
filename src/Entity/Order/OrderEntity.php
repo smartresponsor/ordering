@@ -197,8 +197,22 @@ class OrderEntity implements RecordsEventEntityInterface
     public function setMarking(string $marking): void
     {
         $terminal = [OrderStatus::Cancelled->value, OrderStatus::Refunded->value];
-        if ($this->status !== $marking && in_array($this->status, $terminal, true)) {
-            OrderLifecyclePolicy::assertCanTransition($this->status, $marking);
+        $current = strtolower(trim($this->status));
+        $next = strtolower(trim($marking));
+
+        if (in_array($current, $terminal, true)) {
+            OrderLifecyclePolicy::assertCanTransition($current, $next);
+            $this->status = $next;
+            $this->touch();
+
+            return;
+        }
+
+        if (in_array($next, $terminal, true)) {
+            $this->status = $next;
+            $this->touch();
+
+            return;
         }
 
         $this->status = $marking;
@@ -306,11 +320,18 @@ class OrderEntity implements RecordsEventEntityInterface
 
     public function setStatus(OrderStatus|string $status): void
     {
-        $newStatus = $status instanceof OrderStatus ? $status->value : strtolower((string) $status);
-        $previousStatus = $this->status;
+        $newStatus = $status instanceof OrderStatus ? $status->value : strtolower(trim((string) $status));
+        $previousStatus = strtolower(trim($this->status));
         OrderLifecyclePolicy::assertCanTransition($previousStatus, $newStatus);
 
+        if ($this->status === $newStatus) {
+            return;
+        }
+
         if ($previousStatus === $newStatus) {
+            $this->status = $newStatus;
+            $this->touch();
+
             return;
         }
 
