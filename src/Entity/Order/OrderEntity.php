@@ -196,6 +196,11 @@ class OrderEntity implements RecordsEventEntityInterface
 
     public function setMarking(string $marking): void
     {
+        $terminal = [OrderStatus::Cancelled->value, OrderStatus::Refunded->value];
+        if ($this->status !== $marking && in_array($this->status, $terminal, true)) {
+            OrderLifecyclePolicy::assertCanTransition($this->status, $marking);
+        }
+
         $this->status = $marking;
         $this->touch();
     }
